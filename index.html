@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>SISTEMA VIGILANTE - TERMINAL DE ELENCO</title>
+    <style>
+        :root {
+            --bg-deep: #020202;
+            --main-gold: #ffcc00;
+            --danger-red: #ff3e3e;
+            --info-blue: #00d9ff;
+            --live-pink: #ff0077;
+            --ice-cyan: #a5f2f3;
+            --dead-gray: #555555;
+            --traitor-orange: #ff8000;
+            --neutral-green: #44ff44;
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--main-gold);
+            font-family: 'Courier New', monospace;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            text-transform: uppercase;
+        }
+
+        /* --- MOLDURA DA TV --- */
+        .tv-outer-frame {
+            background: #1a1a1b;
+            padding: 45px;
+            border-radius: 60px;
+            border-bottom: 22px solid #000;
+            box-shadow: inset 0 0 50px #000, 0 30px 100px rgba(0,0,0,0.8);
+            position: relative;
+        }
+
+        /* --- TELA CRT --- */
+        .screen {
+            width: 880px;
+            height: 540px;
+            background: #080808;
+            border-radius: 40px;
+            border: 15px solid #222;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 50px;
+            box-sizing: border-box;
+        }
+
+        .screen::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.2) 50%);
+            background-size: 100% 4px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* --- CONTEÚDO --- */
+        #content { z-index: 5; text-align: center; flex-grow: 1; }
+        
+        h1 { font-size: 2.8em; text-shadow: 0 0 15px var(--main-gold); margin-bottom: 10px; transition: 0.3s; }
+        p { font-size: 1.2em; line-height: 1.5; min-height: 100px; transition: 0.3s; }
+
+        /* --- CHAT DA AUDIÊNCIA --- */
+        .chat-overlay {
+            width: 100%;
+            height: 65px;
+            background: rgba(0,0,0,0.7);
+            border-top: 1px solid #444;
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .chat-scroll {
+            white-space: nowrap;
+            display: inline-block;
+            animation: scroll-chat 25s linear infinite;
+            color: var(--live-pink);
+            font-size: 0.9em;
+            letter-spacing: 1px;
+        }
+
+        @keyframes scroll-chat {
+            from { transform: translateX(100%); }
+            to { transform: translateX(-100%); }
+        }
+
+        /* --- CONTROLES --- */
+        .controls { margin-top: 35px; display: flex; gap: 12px; }
+        input { 
+            background: #000; 
+            border: 2px solid #333; 
+            color: var(--main-gold); 
+            padding: 15px; 
+            width: 350px; 
+            outline: none; 
+            border-radius: 8px; 
+            font-size: 1em; 
+            text-align: center;
+            font-family: 'Courier New', monospace;
+        }
+        input:focus { border-color: var(--main-gold); }
+        button { background: #333; color: white; border: none; padding: 15px 30px; cursor: pointer; border-radius: 8px; font-weight: bold; }
+        button:hover { background: var(--main-gold); color: black; box-shadow: 0 0 20px var(--main-gold); }
+
+        .adm-menu { display: none; gap: 15px; justify-content: center; margin-top: 25px; }
+        .adm-btn { background: transparent; border: 1px solid var(--main-gold); color: var(--main-gold); padding: 12px 20px; border-radius: 5px; cursor: pointer; }
+
+        /* --- CORES DINÂMICAS --- */
+        .txt-gold { color: var(--main-gold); }
+        .txt-red { color: var(--danger-red); }
+        .txt-blue { color: var(--info-blue); }
+        .txt-pink { color: var(--live-pink); }
+        .txt-orange { color: var(--traitor-orange); }
+        .txt-gray { color: var(--dead-gray); }
+        .txt-green { color: var(--neutral-green); }
+
+        .power-off { animation: shut 0.5s forwards ease-in; }
+        @keyframes shut { 
+            50% { transform: scaleY(0.01); background: #fff; }
+            100% { transform: scale(0); opacity: 0; } 
+        }
+
+        .glitch-text { animation: glitch 0.2s infinite; color: var(--neutral-green) !important; }
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="tv-outer-frame">
+        <div class="screen" id="tv-screen">
+            
+            <div id="content">
+                <h1 id="main-title">NO SIGNAL</h1>
+                <p id="main-desc">SINTONIZE UMA FREQUÊNCIA PARA INICIAR A TRANSMISSÃO DO MUNDO.</p>
+                
+                <div class="adm-menu" id="adm-menu">
+                    <button class="adm-btn" onclick="ask('proposito')">PROPÓSITO</button>
+                    <button class="adm-btn" onclick="ask('onde')">PARADEIRO</button>
+                    <button class="adm-btn" onclick="ask('plano')">O PLANO</button>
+                </div>
+            </div>
+
+            <div class="chat-overlay">
+                <div class="chat-scroll" id="chat-box">
+                    BUSCANDO SINAL... AGUARDANDO LIKES... O PÚBLICO QUER ENTRETENIMENTO...
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="controls">
+        <input type="text" id="terminal-input" placeholder="FREQUÊNCIA DE IDENTIDADE..." onkeyup="if(event.keyCode===13) connect()">
+        <button onclick="connect()">SINTONIZAR</button>
+    </div>
+
+    <script>
+        const database = {
+            "lider": {
+                title: "<span class='txt-gold'>LENTE MESTRA</span>",
+                desc: "MESTRE! O MUNDO TODO ESTÁ ASSISTINDO. VOCÊ É O <span class='txt-pink'>SHOWMAN</span> E O PÚBLICO É SEU ESCRAVO POR CURTIDAS.",
+                chat: "O LÍDER VOLTOU! ● LIKES ++ ● FINALMENTE O SHOW COMEÇOU!",
+                isLider: true
+            },
+            "cr0zz": {
+                title: "<span class='txt-red'>CR0ZZ: O TOLO</span>",
+                desc: "ORIGEM DA DESORDEM. UM <span class='txt-red'>TOLO</span> QUE CONTRADIZ O LÍDER EM BUSCA DE UM ROTEIRO QUE NÃO EXISTE. ELE É O VILÃO DO NOSSO SHOW.",
+                chat: "CR0ZZ SÓ FALA BOBAGEM ● TOLO DEMAIS ● O LÍDER VAI PEGAR ELE!",
+                isLider: false
+            },
+            "001": {
+                title: "<span class='txt-gray'>001: MENSAGEIRO MORTO</span>",
+                desc: "O PRIMEIRO <span class='txt-gray'>TOLO</span>. CONTRADISSE O LÍDER E FOI DELETADO PELO SEU PRÓPRIO MESTRE. O PÚBLICO AMOU A CENA DO SEU FIM.",
+                chat: "F NO CHAT ● NINGUÉM CONTRADIZ O MESTRE ● JÁ FOI TARDE",
+                isLider: false
+            },
+            "002": {
+                title: "<span class='txt-red'>002: MENSAGEIRO TRAIDOR</span>",
+                desc: "FUGITIVO E <span class='txt-red'>TOLO</span>. ELE ACHA QUE AS SUAS CONTRADIÇÕES PODEM MUDAR O ROTEIRO. ELE ESTÁ APENAS SE ESCONDENDO DO CANCELAMENTO.",
+                chat: "ONDE ELE ESTÁ? ● TRAIDOR COVARDE! ● A CÂMERA VAI ACHAR ELE",
+                isLider: false
+            },
+            "003": {
+                title: "<span class='txt-gold'>003: O QUERIDINHO</span>",
+                desc: "O MENSAGEIRO ATUAL. ELE ENTENDEU QUE A <span class='txt-gold'>LEALDADE</span> É O QUE GERA ENGAJAMENTO. NOSSA LENTE SEMPRE O FAVORECE.",
+                chat: "003 É O MELHOR! ● LEAL AO MESTRE ● LIKES PARA O 003!",
+                isLider: false
+            },
+            "90_p": {
+                title: "<span class='txt-orange'>90_P: O FANTOCHE</span>",
+                desc: "UM TRAIDOR SEM VONTADE. FOI COMPLETAMENTE <span class='txt-orange'>MANIPULADO POR CR0ZZ</span>. UMA PEÇA DESCARTÁVEL QUE O PÚBLICO JÁ SE CANSOU.",
+                chat: "90_P NÃO TEM PERSONALIDADE ● MANIPULADO! ● CR0ZZ MANDOU, ELE FEZ",
+                isLider: false
+            },
+            "chenol": {
+                title: "<span class='txt-red'>CHENOL: O CÚMPLICE</span>",
+                desc: "IDENTIFICADO COMO <span class='txt-red'>ALIADO DE CR0ZZ</span>. ESTÁ NO LADO ERRADO DO MUNDO E SERÁ CANCELADO EM BREVE PELO PÚBLICO.",
+                chat: "ALIADO DO TOLO? ● VAI DAR RUIM PRO CHENOL ● O SHOW DELE VAI ACABAR",
+                isLider: false
+            },
+            "louxaer": {
+                title: "<span class='txt-blue'>LOUXAER: QUEBRADOR</span>",
+                desc: "UM <span class='txt-blue'>TOLO QUEBRADOR DE REGRAS</span>. ELE IGNORA AS LEIS QUE REGEM O MUNDO. UM CAOS QUE O PÚBLICO VÊ COMO UM ERRO DE SISTEMA.",
+                chat: "LOUXAER É CAOS ● ELE NÃO SEGUE REGRAS! ● QUEBRANDO O MUNDO",
+                isLider: false
+            },
+            "theus": {
+                title: "<span class='glitch-text'>THEUS: [ERRO_DADOS]</span>",
+                desc: "DADOS NEUTROS. O SISTEMA NÃO CONSEGUE DEFINIR O PAPEL DE THEUS. ELE É UM <span class='txt-green'>PONTO CEGO</span> NAS CÂMERAS. O LÍDER NÃO TEM ACESSO.",
+                chat: "QUEM É THEUS? ● O CHAT NÃO VÊ ELE ● ??? ● DADOS CORROMPIDOS?",
+                isLider: false
+            },
+            "belgadopvp": {
+                title: "<span class='txt-gray'>BELGADOPVP: SINAL MORTO</span>",
+                desc: "ESTE JOGADOR ESTÁ <span class='txt-gray'>MORTO</span>. NÃO HÁ MAIS IMAGEM, NÃO HÁ MAIS LIKES. O PÚBLICO JÁ O ESQUECEU PARA SEMPRE.",
+                chat: "F BELGADOPVP ● MENOS UM NO SHOW ● O SINAL APAGOU",
+                isLider: false
+            }
+        };
+
+        function connect() {
+            const input = document.getElementById('terminal-input').value.toLowerCase();
+            const user = database[input];
+            const chat = document.getElementById('chat-box');
+            const title = document.getElementById('main-title');
+            
+            if(user) {
+                title.innerHTML = user.title;
+                document.getElementById('main-desc').innerHTML = user.desc;
+                chat.innerText = user.chat + " | " + user.chat;
+                
+                if(input === "theus") {
+                    title.classList.add('glitch-text');
+                } else {
+                    title.classList.remove('glitch-text');
+                }
+
+                document.getElementById('adm-menu').style.display = user.isLider ? "flex" : "none";
+            } else {
+                title.innerHTML = "<span class='txt-red'>ERRO</span>";
+                document.getElementById('main-desc').innerHTML = "FREQUÊNCIA INVÁLIDA. O PÚBLICO ESTÁ PERDENDO O INTERESSE...";
+                document.getElementById('adm-menu').style.display = "none";
+            }
+        }
+
+        function ask(topic) {
+            const desc = document.getElementById('main-desc');
+            const screen = document.getElementById('tv-screen');
+
+            if(topic === 'proposito') {
+                desc.innerHTML = "SOU A <span class='txt-gold'>CÂMERA DE ENTRETENIMENTO</span>. MEU PROPÓSITO É <span class='txt-pink'>ALEGRAR O PÚBLICO</span> DEPENDENTE DE CURTIDAS. VIVO PELO SEU SHOW.";
+            } else if(topic === 'onde') {
+                desc.innerHTML = "OS TOLOS ESTÃO NA <span class='txt-ice'>CÂMERA DE GELO</span>. PRESERVADOS COMO TROFÉUS PARA A AUDIÊNCIA.";
+            } else if(topic === 'plano') {
+                desc.innerHTML = "<span class='txt-red'>ALERTA!</span> VOCÊ NÃO É O LÍDER! O MESTRE NÃO FARIA ESSA PERGUNTA. <span class='txt-red'>ENCERRANDO TRANSMISSÃO...</span>";
+                setTimeout(() => {
+                    screen.classList.add('power-off');
+                    setTimeout(() => { document.body.innerHTML = ""; }, 600);
+                }, 3500);
+            }
+        }
+    </script>
+</body>
+</html>
